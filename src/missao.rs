@@ -8,8 +8,7 @@ pub struct PlanetaAvaliado {
     pub razao: f64,     // Benefício / Custo
 }
 
-/// Combustível necessário para chegar a um planeta (None se o dado for desconhecido).
-/// Usado pelo algoritmo guloso e pela operação adicional, para os dois serem consistentes.
+// None quando orbital_period é desconhecido ou <= 0
 pub fn custo_combustivel(planeta: &Planeta) -> Option<f64> {
     planeta.orbital_period.filter(|v| v.is_finite() && *v > 0.0)
 }
@@ -39,14 +38,12 @@ pub fn planejar_missao_extracao(db: &DataBase) {
         });
     }
 
-    // Ordenação Otimizada: Estritamente decrescente baseada na heurística (Razão)
     candidatos.sort_by(|a, b| b.razao.total_cmp(&a.razao));
 
     let mut plano_de_voo: Vec<&PlanetaAvaliado> = Vec::new();
     let mut combustivel_restante = combustivel_maximo;
     let mut beneficio_acumulado = 0.0;
 
-    // Triagem (Greedy Choice)
     for candidato in &candidatos {
         if candidato.custo <= combustivel_restante {
             plano_de_voo.push(candidato);
@@ -55,7 +52,6 @@ pub fn planejar_missao_extracao(db: &DataBase) {
         }
     }
 
-    // Relatório Final
     println!("\n--- RESULTADO DA MISSÃO ---");
     println!("Combustível Inicial: {:.2}", combustivel_maximo);
     println!(
