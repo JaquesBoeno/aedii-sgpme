@@ -52,6 +52,10 @@ pub async fn load_all_data(db: &mut DataBase) -> Resultado<()> {
         carregar_recurso::<NaveApi, Nave>(&cliente, &mut db.starships),
     )?;
 
+    if let Some(nave_padrao) = db.starships.get_by_id(10) {
+        db.nave = nave_padrao.clone();
+    }
+
     imprimir_estatisticas(db);
 
     Ok(())
