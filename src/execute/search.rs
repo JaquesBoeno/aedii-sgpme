@@ -17,7 +17,12 @@ pub fn run(db: &DataBase) {
 }
 
 fn pesquisar<T: Display + Entity>(store: &Store<T>, prefix: &str) {
-    for i in store.prefix_search(prefix) {
+    let encontrados = store.prefix_search(prefix);
+    if encontrados.is_empty() {
+        println!("Nenhum elemento encontrado.");
+        return;
+    }
+    for i in encontrados {
         println!("{}", i);
     }
 }
