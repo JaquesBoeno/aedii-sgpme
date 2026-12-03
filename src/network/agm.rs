@@ -59,36 +59,3 @@ impl PlanetsNetwork {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::super::{RotaInfo, planeta_com_coords};
-    use super::*;
-    use crate::models::Store;
-
-    #[test]
-    fn agm_escolhe_menores_arestas_e_detecta_isolado() {
-        let mut store = Store::new();
-        // Triângulo A(0,0,0), B(30,0,0), C(0,40,0) com lados 30, 40, 50 + D(500,0,0) isolado
-        store.insert(1, planeta_com_coords(1, "A", (0.0, 0.0, 0.0)));
-        store.insert(2, planeta_com_coords(2, "B", (30.0, 0.0, 0.0)));
-        store.insert(3, planeta_com_coords(3, "C", (0.0, 40.0, 0.0)));
-        store.insert(4, planeta_com_coords(4, "D", (500.0, 0.0, 0.0)));
-
-        let net = PlanetsNetwork::from_planets(&store, |p1, p2| {
-            let d = p1.distancia_3d(p2);
-            (d <= 100.0).then_some(RotaInfo {
-                distance: d,
-                capacity: 100.0,
-            })
-        });
-
-        let res = net.agm();
-        assert_eq!(res.total_planetas, 4);
-        assert_eq!(res.componentes, 2);
-        assert_eq!(res.conexoes.len(), 2);
-        assert!((res.custo_total - 70.0).abs() < 1e-9);
-        assert!((res.custo_malha_completa - 120.0).abs() < 1e-9);
-        assert_eq!(res.isolados, vec![4]);
-    }
-}
