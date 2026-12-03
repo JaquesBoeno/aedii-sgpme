@@ -8,6 +8,7 @@ mod menu;
 mod min_fuel;
 mod query;
 mod search;
+mod task_management;
 
 pub async fn run() {
     println!("Iniciando sistema... Carregando base de dados...");
