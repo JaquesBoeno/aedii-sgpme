@@ -20,6 +20,9 @@ pub enum Actions {
     #[strum(message = "Organizar Atividades/Tarefas")]
     TaskMan,
 
+    #[strum(message = "Planejar Deslocamento (Menor Caminho)")]
+    RoutePlan,
+
     #[strum(message = "Sair")]
     Exit,
 }
