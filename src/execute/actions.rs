@@ -29,6 +29,9 @@ pub enum Actions {
     #[strum(message = "Planejar Conexões (Rede Rede Espacial)")]
     Connections,
 
+    #[strum(message = "Transferência de Dados (Rede Rede Espacial)")]
+    DataTransfer,
+
     #[strum(message = "Sair")]
     Exit,
 }
