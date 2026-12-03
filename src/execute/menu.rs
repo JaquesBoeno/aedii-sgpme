@@ -1,5 +1,5 @@
 use super::actions::Actions;
-use super::{greedy, list, min_fuel, query, search};
+use super::{greedy, list, min_fuel, query, search, task_management};
 use crate::models::DataBase;
 use crate::prompts::choice_prompt;
 
@@ -13,6 +13,7 @@ pub fn menu(db: &DataBase) {
             Actions::List => list::run(db),
             Actions::MinFuel => min_fuel::run(db),
             Actions::AlgGuloso => greedy::run(db),
+            Actions::TaskMan => task_management::run(),
             Actions::Exit => break,
         }
     }
