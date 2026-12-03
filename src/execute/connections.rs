@@ -8,7 +8,7 @@ fn nome_planeta(db: &DataBase, id: usize) -> &str {
 }
 
 pub fn run(db: &DataBase, net: &PlanetsNetwork) {
-    println!("\n--- PLANEJAMENTO DE CONEXÕES: REDE HOLONET ---");
+    println!("\n--- PLANEJAMENTO DE CONEXÕES: REDE ESPACIAL ---");
 
     let res = net.agm();
     if res.total_planetas == 0 {
