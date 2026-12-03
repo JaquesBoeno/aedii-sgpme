@@ -2,28 +2,31 @@ use strum::{EnumIter, EnumMessage};
 
 #[derive(Debug, Clone, Copy, EnumIter, EnumMessage)]
 pub enum Actions {
-    #[strum(message = "Consultar (Por Id)")]
+    #[strum(message = "Consultar (Por Id)   ")]
     Query,
 
-    #[strum(message = "Buscar (Por Campo)")]
+    #[strum(message = "Buscar (Por Campo)   ")]
     Search,
 
     #[strum(message = "Listar (Por Criterio)")]
     List,
 
-    #[strum(message = "Combustível Mínimo (Até um Planeta)")]
+    #[strum(message = "Combustível Mínimo   ")]
     MinFuel,
 
-    #[strum(message = "Algoritmo Guloso")]
+    #[strum(message = "Algoritmo Guloso     ")]
     AlgGuloso,
 
     #[strum(message = "Organizar Atividades/Tarefas")]
     TaskMan,
 
-    #[strum(message = "Planejar Deslocamento (Menor Caminho)")]
+    #[strum(message = "Selecionar Nave Atual")]
+    SelectShip,
+
+    #[strum(message = "Planejar Deslocamento")]
     RoutePlan,
 
-    #[strum(message = "Planejar Conexões (Rede HoloNet)")]
+    #[strum(message = "Planejar Conexões (Rede RewellNet)")]
     Connections,
 
     #[strum(message = "Sair")]
