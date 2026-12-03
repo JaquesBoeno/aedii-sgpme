@@ -2,9 +2,11 @@ use petgraph::graph::{NodeIndex, UnGraph};
 
 mod agm;
 mod astar;
+mod max_flow;
 mod rota_info;
 
 pub use agm::{AgmResultado, ConexaoAgm};
+pub use max_flow::{ConexaoFluxo, FluxoResultado};
 pub use rota_info::RotaInfo;
 
 use crate::{
