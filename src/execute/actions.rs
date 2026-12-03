@@ -29,6 +29,9 @@ pub enum Actions {
     #[strum(message = "Planejar Conexões (Rede RewellNet)")]
     Connections,
 
+    #[strum(message = "Transferência de Dados (Rede RewellNet)")]
+    DataTransfer,
+
     #[strum(message = "Sair")]
     Exit,
 }
