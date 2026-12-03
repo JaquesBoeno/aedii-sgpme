@@ -23,6 +23,9 @@ pub enum Actions {
     #[strum(message = "Planejar Deslocamento (Menor Caminho)")]
     RoutePlan,
 
+    #[strum(message = "Planejar Conexões (Rede HoloNet)")]
+    Connections,
+
     #[strum(message = "Sair")]
     Exit,
 }
