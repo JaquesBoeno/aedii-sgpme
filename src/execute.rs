@@ -5,6 +5,7 @@ use crate::{
 };
 
 mod actions;
+mod connections;
 mod element_kind;
 mod greedy;
 mod list;

@@ -1,5 +1,5 @@
 use super::actions::Actions;
-use super::{greedy, list, min_fuel, query, route_planning, search, task_management};
+use super::{connections, greedy, list, min_fuel, query, route_planning, search, task_management};
 use crate::models::DataBase;
 use crate::network::PlanetsNetwork;
 use crate::prompts::choice_prompt;
@@ -16,6 +16,7 @@ pub fn menu(db: &DataBase, network: &PlanetsNetwork) {
             Actions::AlgGuloso => greedy::run(db),
             Actions::TaskMan => task_management::run(),
             Actions::RoutePlan => route_planning::run(db, network),
+            Actions::Connections => connections::run(db, network),
             Actions::Exit => break,
         }
     }
