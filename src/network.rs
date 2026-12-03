@@ -12,7 +12,6 @@ use crate::{
     models::{Planeta, Store},
 };
 
-
 pub struct PlanetsNetwork {
     graph: UnGraph<usize, RotaInfo>,
     map: HashMap<usize, NodeIndex<u32>>,
@@ -21,7 +20,7 @@ pub struct PlanetsNetwork {
 impl PlanetsNetwork {
     pub fn from_planets<F>(planets: &Store<Planeta>, mut f: F) -> Self
     where
-        F: FnMut(&Planeta, &Planeta) -> Option<RotaInfo>,
+        F: FnMut(&Planeta, &Planeta) -> RotaInfo,
     {
         let mut graph = UnGraph::new_undirected();
         let mut map = HashMap::new();
@@ -41,10 +40,9 @@ impl PlanetsNetwork {
         // Percorre os nós e adiciona arestas apenas quando f retorna Some(RotaInfo)
         for a in 1..lista.len() {
             for b in 0..a {
-                if let Some(rota) = f(lista[a], lista[b]) {
-                    assert!(!rota.distance.is_nan() && !rota.capacity.is_nan());
-                    graph.add_edge(nodes[a], nodes[b], rota);
-                }
+                let rota = f(lista[a], lista[b]);
+                assert!(!rota.distance.is_nan() && !rota.capacity.is_nan());
+                graph.add_edge(nodes[a], nodes[b], rota);
             }
         }
 
@@ -56,30 +54,20 @@ impl PlanetsNetwork {
         Some(self.graph.neighbors(idx).count())
     }
 
+    pub fn grau_com_alcance(&self, planeta_id: usize, alcance_max: f64) -> Option<usize> {
+        let &idx = self.map.get(&planeta_id)?;
+        let count = self
+            .graph
+            .edges(idx)
+            .filter(|e| e.weight().distance <= alcance_max)
+            .count();
+        Some(count)
+    }
+
     pub fn distancia_direta(&self, a_id: usize, b_id: usize) -> Option<f64> {
         let &idx_a = self.map.get(&a_id)?;
         let &idx_b = self.map.get(&b_id)?;
         let edge = self.graph.find_edge(idx_a, idx_b)?;
         Some(self.graph[edge].distance)
-    }
-}
-
-#[cfg(test)]
-fn planeta_com_coords(id: usize, name: &str, coords: (f64, f64, f64)) -> Planeta {
-    Planeta {
-        id,
-        name: name.to_string(),
-        rotation_period: None,
-        orbital_period: None,
-        diameter: None,
-        climate: Vec::new(),
-        gravity: None,
-        terrain: Vec::new(),
-        surface_water: None,
-        population: None,
-        resident_ids: Vec::new(),
-        film_ids: Vec::new(),
-        url: String::new(),
-        coords,
     }
 }
