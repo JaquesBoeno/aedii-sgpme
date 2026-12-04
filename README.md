@@ -80,7 +80,7 @@ A frota é escolhida a partir das naves da SWAPI. Cada nave tem custo, tripulaç
 
 Créditos são discretizados em milhões para manter a tabela viável. Naves sem custo, tripulação ou benefício são descartadas.
 
-A PD preenche uma tabela por grupo, orçamento e tripulação. Para cada grupo, escolhe não usar nenhuma nave ou usar uma nave que caiba nos limites. Ao final, reconstrói o plano com as naves escolhidas e mostra custo, tripulação, benefício e sobras. O menu oferece cenários prontos e limites personalizados.
+A formulação é uma mochila 0/1 de múltipla escolha: no máximo uma nave por classe, com duas dimensões de recurso (orçamento e tripulação). A PD preenche uma tabela por grupo, orçamento e tripulação. Para cada grupo, escolhe não usar nenhuma nave ou usar uma nave que caiba nos limites. Ao final, reconstrói o plano com as naves escolhidas e mostra custo, tripulação, benefício e sobras. O menu oferece cenários prontos e limites personalizados.
 
 O tempo cresce com o número de grupos, o orçamento, a tripulação e as naves por grupo. O espaço é proporcional à tabela de decisões. Os testes cobrem um caso em que o guloso por razão perde o ótimo, a exclusividade por classe, a ausência de solução e a comparação com força bruta.
 
@@ -88,7 +88,7 @@ Limitações: arredondamento dos créditos, descarte de dados ausentes, limites 
 
 ## Redes e planejamento
 
-Os planetas são os vértices de um grafo completo e não direcionado. Cada aresta tem uma distância derivada das coordenadas dos planetas e uma capacidade de transporte. O alcance da nave filtra as arestas viáveis. O custo é a distância; a capacidade cai com a distância; as dependências de tarefas formam um grafo direcionado.
+Os planetas são os vértices de um grafo completo e não direcionado. Cada aresta tem uma distância derivada das coordenadas dos planetas e uma capacidade de transporte. O alcance da frota filtra as arestas viáveis: vale o maior alcance entre as naves selecionadas. O custo é a distância; a capacidade cai com a distância; as dependências de tarefas formam um grafo direcionado.
 
 **Funcionalidades**
 
@@ -109,7 +109,7 @@ A implementação usa A* com heurística zero. O menu permite informar origem e 
 
 ## Integração
 
-O menu permite consultar uma entidade por ID, buscar por prefixo, listar por intervalo e executar a otimização da frota com cenários de orçamento e tripulação.
+O menu permite consultar uma entidade por ID, buscar por prefixo, listar por intervalo e executar a otimização da frota com cenários de orçamento e tripulação. A seleção de frota permite montar a frota atual naves por naves, e o resultado ótimo da PD pode ser aplicado como a frota ativa para as operações de rede.
 
 Limitações: rede completa com muitas arestas, A* com heurística zero, fluxo com capacidades reais, PD discretizada e sem persistência do plano. Extensões: heurística admissível, algoritmos de fluxo com garantia polinomial, mais recursos na PD e cache local da SWAPI.
 
@@ -145,7 +145,7 @@ cargo clippy --tests --offline -- -D warnings
 cargo fmt --check
 ```
 
-Resultado esperado: **16 testes aprovados**, sem falhas. Os testes ficam dentro dos módulos, são determinísticos, não fazem requisições HTTP e constroem os dados em memória.
+Resultado esperado: **20 testes aprovados**, sem falhas. Os testes ficam dentro dos módulos, são determinísticos, não fazem requisições HTTP e constroem os dados em memória.
 
 | Grupo | Cobertura |
 |---|---|

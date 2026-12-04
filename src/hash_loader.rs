@@ -40,7 +40,7 @@ pub async fn load_all_data(db: &mut DataBase) -> Resultado<()> {
     let cliente = ClienteSwapi::novo();
 
     println!(
-        "A transferir dados da SWAPI para preencher as tabelas hash... Isto pode demorar alguns segundos.\n"
+        "Baixando dados da SWAPI para preencher as tabelas hash... Isso pode levar alguns segundos.\n"
     );
 
     // paralelizar é lindo, 9sec -> 3sec.
@@ -53,7 +53,7 @@ pub async fn load_all_data(db: &mut DataBase) -> Resultado<()> {
     )?;
 
     if let Some(nave_padrao) = db.starships.get_by_id(10) {
-        db.nave = nave_padrao.clone();
+        db.frota = vec![nave_padrao.clone()];
     }
 
     imprimir_estatisticas(db);

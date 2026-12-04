@@ -15,13 +15,13 @@ pub fn run(db: &DataBase) {
         return;
     }
 
-    let grafo = rede_direcionada_planetas(&db.planets, db.nave.alcance_salto);
+    let grafo = rede_direcionada_planetas(&db.planets, db.alcance_frota());
     let res = analisar_scc(&grafo);
 
     println!(
-        "Nave: {} (alcance: {:.2}) | Planetas: {} | Grupos: {}",
-        db.nave.name,
-        db.nave.alcance_salto,
+        "Frota: {} nave(s) (alcance: {:.2}) | Planetas: {} | Grupos: {}",
+        db.frota.len(),
+        db.alcance_frota(),
         res.total_vertices,
         res.grupos.len()
     );

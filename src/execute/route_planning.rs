@@ -19,9 +19,7 @@ pub fn run(db: &DataBase, net: &PlanetsNetwork) {
 
     println!("Planetas disponíveis na rede:");
     for (id, planeta) in &planetas {
-        let rotas = net
-            .grau_com_alcance(*id, db.nave.alcance_salto)
-            .unwrap_or(0);
+        let rotas = net.grau_com_alcance(*id, db.alcance_frota()).unwrap_or(0);
         if rotas == 0 {
             println!("  [{:>2}] {:<22} (isolado)", id, planeta.name);
         } else {
@@ -34,7 +32,7 @@ pub fn run(db: &DataBase, net: &PlanetsNetwork) {
 
     let nome_planeta = |id| db.planets.get_by_id(id).map_or("?", |p| p.name.as_str());
 
-    match net.menor_caminho(origem_id, destino_id, db.nave.alcance_salto) {
+    match net.menor_caminho(origem_id, destino_id, db.alcance_frota()) {
         None => {
             println!(
                 "\nNão existe percurso viável entre {} [{}] e {} [{}] na rede atual.",

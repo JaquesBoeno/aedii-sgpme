@@ -37,6 +37,15 @@ pub struct Plano {
     pub tripulacao_limite: u32,
 }
 
+impl Plano {
+    pub fn naves(&self, naves: &Store<Nave>) -> Vec<Nave> {
+        self.itens
+            .iter()
+            .filter_map(|item| naves.get_by_id(item.id).cloned())
+            .collect()
+    }
+}
+
 impl Frota {
     pub fn from_store(naves: &Store<Nave>) -> Self {
         let mut ordenadas: Vec<&Nave> = naves.iter().map(|(_, nave)| nave).collect();
@@ -102,6 +111,7 @@ impl Frota {
         self.grupos.is_empty()
     }
 
+    // mochila 0/1 de múltipla escolha: no máx. uma nave por classe, com orçamento e tripulação
     pub fn planejar(&self, orcamento: u64, tripulacao: u32) -> Option<Plano> {
         let orcamento_unidades = (orcamento / CREDITO_UNIDADE) as usize;
         let tripulacao_limite = tripulacao as usize;
@@ -340,5 +350,40 @@ mod tests {
         let plano = frota.planejar(30 * CREDITO_UNIDADE, 12).unwrap();
 
         assert_eq!(plano.beneficio_total, esperado);
+    }
+
+    #[test]
+    fn plano_resolve_naves_por_id() {
+        let mut store = Store::new();
+        store.insert(
+            1,
+            Nave {
+                id: 1,
+                name: "A".to_string(),
+                ..Nave::default()
+            },
+        );
+        store.insert(
+            2,
+            Nave {
+                id: 2,
+                name: "B".to_string(),
+                ..Nave::default()
+            },
+        );
+
+        let plano = Plano {
+            itens: vec![cand(1, "A", 1, 1, 10), cand(2, "B", 1, 1, 10)],
+            custo_total: 2 * CREDITO_UNIDADE,
+            tripulacao_total: 2,
+            beneficio_total: 20,
+            orcamento: 10 * CREDITO_UNIDADE,
+            tripulacao_limite: 10,
+        };
+
+        let naves = plano.naves(&store);
+        assert_eq!(naves.len(), 2);
+        assert_eq!(naves[0].id, 1);
+        assert_eq!(naves[1].id, 2);
     }
 }

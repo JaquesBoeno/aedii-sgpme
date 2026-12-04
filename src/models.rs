@@ -178,7 +178,7 @@ pub struct DataBase {
     pub species: Store<Especie>,
     pub vehicles: Store<Veiculo>,
     pub starships: Store<Nave>,
-    pub nave: Nave,
+    pub frota: Vec<Nave>,
 }
 
 impl DataBase {
@@ -189,8 +189,15 @@ impl DataBase {
             species: Store::with_range_key(|e: &Especie| e.average_height),
             vehicles: Store::with_range_key(|v: &Veiculo| v.length),
             starships: Store::with_range_key(|n: &Nave| n.length),
-            nave: Nave::default(),
+            frota: Vec::new(),
         }
+    }
+
+    pub fn alcance_frota(&self) -> f64 {
+        self.frota
+            .iter()
+            .map(|nave| nave.alcance_salto)
+            .fold(0.0, f64::max)
     }
 }
 
@@ -333,5 +340,26 @@ mod tests {
             .map(|item| item.id)
             .collect();
         assert_eq!(ids, vec![2]);
+    }
+
+    #[test]
+    fn alcance_frota_usa_o_maior() {
+        let mut db = DataBase::new();
+        assert_eq!(db.alcance_frota(), 0.0);
+
+        db.frota.push(Nave {
+            id: 1,
+            name: "A".to_string(),
+            alcance_salto: 10.0,
+            ..Nave::default()
+        });
+        db.frota.push(Nave {
+            id: 2,
+            name: "B".to_string(),
+            alcance_salto: 42.0,
+            ..Nave::default()
+        });
+
+        assert_eq!(db.alcance_frota(), 42.0);
     }
 }

@@ -19,7 +19,16 @@ enum Cenario {
     Personalizado,
 }
 
-pub fn run(db: &DataBase) {
+#[derive(Debug, Clone, Copy, EnumIter, EnumMessage)]
+enum Confirmar {
+    #[strum(message = "Sim")]
+    Sim,
+
+    #[strum(message = "Não")]
+    Nao,
+}
+
+pub fn run(db: &mut DataBase) {
     println!("\n--- PLANEJAMENTO DE FROTA (PROGRAMAÇÃO DINÂMICA) ---");
 
     let frota = Frota::from_store(&db.starships);
@@ -87,6 +96,18 @@ pub fn run(db: &DataBase) {
                     nave.tripulacao,
                     nave.beneficio
                 );
+            }
+
+            match choice_prompt::<Confirmar>("Aplicar esta frota como frota atual?") {
+                Confirmar::Sim => {
+                    db.frota = plano.naves(&db.starships);
+                    println!(
+                        "Frota atual atualizada: {} nave(s), alcance máximo: {:.2}.",
+                        db.frota.len(),
+                        db.alcance_frota()
+                    );
+                }
+                Confirmar::Nao => {}
             }
         }
     }

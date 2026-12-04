@@ -10,8 +10,9 @@ use crate::prompts::choice_prompt;
 pub fn menu(db: &mut DataBase, network: &PlanetsNetwork) {
     loop {
         println!(
-            "\nNave atual: {} [{}] | Alcance máximo de salto: {:.2}",
-            db.nave.name, db.nave.id, db.nave.alcance_salto
+            "\nFrota atual: {} nave(s) | Alcance máximo de salto: {:.2}",
+            db.frota.len(),
+            db.alcance_frota()
         );
 
         match choice_prompt::<Actions>("Qual operação você deseja realizar?") {

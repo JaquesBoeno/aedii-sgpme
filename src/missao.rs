@@ -14,7 +14,7 @@ pub fn custo_combustivel(planeta: &Planeta) -> Option<f64> {
 }
 
 pub fn planejar_missao_extracao(db: &DataBase) {
-    println!("\n--- ALGORITMO GULOSO: PLANEAMENTO DE MISSÃO ---");
+    println!("\n--- ALGORITMO GULOSO: PLANEJAMENTO DE MISSÃO ---");
     let combustivel_maximo: f64 =
         prompt("Digite a capacidade máxima de combustível da nave (ex: 15000):");
 
@@ -75,20 +75,5 @@ pub fn planejar_missao_extracao(db: &DataBase) {
             );
         }
     }
-    println!("---------------------------------------\n");
-
-    println!("\n--- ENTENDENDO OS RESULTADOS ---");
-    println!(
-        "* Custo (Combustível): Derivado do 'Período Orbital' (orbital_period) do planeta na API."
-    );
-    println!("  -> Representa o tempo e esforço para estabilizar a nave e realizar a extração.");
-    println!("* Benefício (Área): Derivado do 'Diâmetro' (diameter) do planeta na API.");
-    println!("  -> Representa a superfície total explorável para mineração de recursos.");
-    println!("* Eficiência (Razão): Calculada por [Benefício / Custo].");
-    println!("  -> Diz-nos quanta área explorável ganhamos por cada unidade de combustível gasta.");
-    println!(
-        "* Estratégia Gulosa: O algoritmo ordena os planetas pela Maior Eficiência e vai escolhendo"
-    );
-    println!("  o melhor candidato atual até que o tanque de combustível se esgote (Mochila 0/1).");
     println!("---------------------------------------\n");
 }
