@@ -24,7 +24,6 @@ pub struct Task {
     pub deps: Vec<usize>,
 }
 
-/// Lista de IDs separados por espaço e/ou vírgula (vazio = nenhum), sem repetições.
 #[derive(Debug)]
 struct DepIds(Vec<usize>);
 
@@ -49,10 +48,9 @@ impl FromStr for DepIds {
 fn resolver_ordem(tasks: &[Task]) -> Result<Vec<&Task>, String> {
     let mut graph = DiGraph::<&Task, ()>::with_capacity(tasks.len(), 0);
 
-    // 1) Adiciona todos os nós (o índice no Vec corresponde ao task.id)
     let nodes: Vec<NodeIndex> = tasks.iter().map(|task| graph.add_node(task)).collect();
 
-    // 2) Adiciona arestas: dependência -> tarefa
+    // aresta: dependência -> tarefa
     for task in tasks {
         let to = nodes[task.id];
         for &dep_id in &task.deps {
@@ -66,7 +64,6 @@ fn resolver_ordem(tasks: &[Task]) -> Result<Vec<&Task>, String> {
         }
     }
 
-    // 3) Ordenação topológica (retorna Err se houver ciclo)
     match toposort(&graph, None) {
         Ok(order) => Ok(order.into_iter().map(|idx| graph[idx]).collect()),
         Err(cycle) => {

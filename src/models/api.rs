@@ -2,9 +2,6 @@ use serde::Deserialize;
 
 use super::recurso::Recurso;
 
-/// DTOs que espelham exatamente o JSON retornado pela SWAPI (campos em String).
-/// São usadas exclusivamente para o fetch e desserialização da API.
-
 #[derive(Debug, Clone, Deserialize)]
 pub struct PessoaApi {
     pub name: String,

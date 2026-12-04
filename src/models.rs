@@ -178,6 +178,7 @@ pub struct DataBase {
     pub species: Store<Especie>,
     pub vehicles: Store<Veiculo>,
     pub starships: Store<Nave>,
+    pub nave: Nave,
 }
 
 impl DataBase {
@@ -188,6 +189,7 @@ impl DataBase {
             species: Store::with_range_key(|e: &Especie| e.average_height),
             vehicles: Store::with_range_key(|v: &Veiculo| v.length),
             starships: Store::with_range_key(|n: &Nave| n.length),
+            nave: Nave::default(),
         }
     }
 }

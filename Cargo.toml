@@ -10,3 +10,6 @@ serde = { version = "1", features = ["derive"] }
 reqwest = { version = "0.13", features = ["json", "query"] }
 strum = { version = "0.28", features = ["derive"] }
 petgraph = "0.8.3"
+
+[dev-dependencies]
+proptest = "1.12"

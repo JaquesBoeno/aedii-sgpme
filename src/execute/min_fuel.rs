@@ -2,10 +2,6 @@ use crate::missao::custo_combustivel;
 use crate::models::{DataBase, Planeta};
 use crate::prompts::prompt;
 
-/// Operação adicional (6.4): combustível mínimo para chegar a um planeta.
-///
-/// Usa o mesmo modelo de custo do algoritmo guloso (`custo_combustivel`),
-/// e a consulta final é feita direto na Tabela Hash (`get_by_id`).
 pub fn run(db: &DataBase) {
     println!("\n--- COMBUSTÍVEL MÍNIMO ATÉ UM PLANETA ---");
 
