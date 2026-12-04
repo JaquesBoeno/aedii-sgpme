@@ -280,4 +280,65 @@ mod tests {
         assert_eq!(plano.itens.len(), 1);
         assert_eq!(plano.beneficio_total, 20);
     }
+
+    #[test]
+    fn sem_solucao() {
+        let frota = frota(vec![Grupo {
+            classe: "A".to_string(),
+            naves: vec![cand(1, "A", 5, 1, 10)],
+        }]);
+
+        assert!(frota.planejar(CREDITO_UNIDADE, 10).is_none());
+        assert!(frota.planejar(10 * CREDITO_UNIDADE, 0).is_none());
+        assert!(frota.planejar(0, 10).is_none());
+    }
+
+    fn bruto(grupos: &[Vec<(usize, usize, u64)>], g: usize, b: usize, c: usize) -> u64 {
+        if g == grupos.len() {
+            return 0;
+        }
+
+        let mut melhor = bruto(grupos, g + 1, b, c);
+        for &(custo, tripulacao, beneficio) in &grupos[g] {
+            if custo <= b && tripulacao <= c {
+                melhor = melhor.max(beneficio + bruto(grupos, g + 1, b - custo, c - tripulacao));
+            }
+        }
+        melhor
+    }
+
+    #[test]
+    fn concorda_com_forca_bruta() {
+        let mut grupos = Vec::new();
+        let mut dados = Vec::new();
+
+        for g in 0..8 {
+            let mut naves = Vec::new();
+            let mut valores = Vec::new();
+            for i in 0..3 {
+                let custo = 1 + (g * 3 + i) % 7;
+                let tripulacao = 1 + (g * 5 + i) % 5;
+                let beneficio = 5 + (g * 7 + i * 3) % 20;
+                naves.push(cand(
+                    g * 3 + i + 1,
+                    &format!("classe {g}"),
+                    custo as u64,
+                    tripulacao as u32,
+                    beneficio as u64,
+                ));
+                valores.push((custo, tripulacao, beneficio as u64));
+            }
+            grupos.push(Grupo {
+                classe: format!("classe {g}"),
+                naves,
+            });
+            dados.push(valores);
+        }
+
+        let frota = frota(grupos);
+        let esperado = bruto(&dados, 0, 30, 12);
+        let plano = frota.planejar(30 * CREDITO_UNIDADE, 12).unwrap();
+
+        assert_eq!(plano.beneficio_total, esperado);
+    }
 }
