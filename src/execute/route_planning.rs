@@ -19,7 +19,9 @@ pub fn run(db: &DataBase, net: &PlanetsNetwork) {
 
     println!("Planetas disponíveis na rede:");
     for (id, planeta) in &planetas {
-        let rotas = net.grau_com_alcance(*id, db.nave.alcance_salto).unwrap_or(0);
+        let rotas = net
+            .grau_com_alcance(*id, db.nave.alcance_salto)
+            .unwrap_or(0);
         if rotas == 0 {
             println!("  [{:>2}] {:<22} (isolado)", id, planeta.name);
         } else {
