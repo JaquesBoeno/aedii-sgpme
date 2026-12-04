@@ -10,6 +10,7 @@ mod data_transfer;
 mod dp;
 mod element_kind;
 mod greedy;
+mod kosaraju;
 mod list;
 mod menu;
 mod min_fuel;

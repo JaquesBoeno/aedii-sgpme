@@ -3,11 +3,13 @@ use petgraph::graph::{NodeIndex, UnGraph};
 mod agm;
 mod analysis;
 mod astar;
+mod kosaraju;
 mod max_flow;
 mod rota_info;
 
 pub use agm::{AgmResultado, ConexaoAgm};
 pub use analysis::AnaliseRede;
+pub use kosaraju::{KosarajuResultado, SccGrupo, analisar_scc, rede_direcionada_planetas};
 pub use max_flow::{ConexaoFluxo, FluxoResultado};
 pub use rota_info::RotaInfo;
 
