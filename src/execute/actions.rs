@@ -26,11 +26,14 @@ pub enum Actions {
     #[strum(message = "Planejar Deslocamento")]
     RoutePlan,
 
-    #[strum(message = "Planejar Conexões (Rede RewellNet)")]
+    #[strum(message = "Planejar Conexões (RewellNet)")]
     Connections,
 
-    #[strum(message = "Transferência de Dados (Rede RewellNet)")]
+    #[strum(message = "MaxFlow Dados (RewellNet)")]
     DataTransfer,
+
+    #[strum(message = "Analisar Rede Espacial")]
+    NetworkAnalysis,
 
     #[strum(message = "Sair")]
     Exit,
