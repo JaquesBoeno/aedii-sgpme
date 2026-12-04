@@ -7,6 +7,7 @@ use crate::{
 mod actions;
 mod connections;
 mod data_transfer;
+mod dp;
 mod element_kind;
 mod greedy;
 mod kosaraju;

@@ -17,6 +17,9 @@ pub enum Actions {
     #[strum(message = "Algoritmo Guloso     ")]
     AlgGuloso,
 
+    #[strum(message = "Otimizar Frota (PD)  ")]
+    OtimizarFrota,
+
     #[strum(message = "Organizar Atividades/Tarefas")]
     TaskMan,
 

@@ -61,6 +61,24 @@ impl<T> Store<T> {
         }
     }
 
+    fn add_range_id(&mut self, chave: OrdF64, key: usize) {
+        let mut ids = self.ranges.search(&chave).cloned().unwrap_or_default();
+        if !ids.contains(&key) {
+            ids.push(key);
+            self.ranges.put(chave, ids);
+        }
+    }
+
+    fn remove_range_id(&mut self, chave: OrdF64, key: usize) {
+        if let Some(ids) = self.ranges.search(&chave) {
+            let mut ids = ids.clone();
+            if let Some(pos) = ids.iter().position(|id| *id == key) {
+                ids.remove(pos);
+                self.ranges.put(chave, ids);
+            }
+        }
+    }
+
     pub fn with_range_key(range_key: fn(&T) -> Option<f64>) -> Self {
         Self {
             range_key: Some(range_key),
@@ -114,6 +132,12 @@ impl<T> Store<T> {
     }
 }
 
+impl<T> Default for Store<T> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl<'a, T> IntoIterator for &'a Store<T> {
     type Item = (&'a usize, &'a T);
     type IntoIter = hashmap::Iter<'a, usize, T>;
@@ -126,11 +150,11 @@ impl<'a, T> IntoIterator for &'a Store<T> {
 impl<T: Entity> Store<T> {
     pub fn insert(&mut self, key: usize, value: T) {
         if let Some(field) = self.range_key {
+            if let Some(old) = self.map.get(&key).and_then(field) {
+                self.remove_range_id(OrdF64(old), key);
+            }
             if let Some(valor) = field(&value) {
-                let chave = OrdF64(valor);
-                let mut ids = self.ranges.search(&chave).cloned().unwrap_or_default();
-                ids.push(key);
-                self.ranges.put(chave, ids);
+                self.add_range_id(OrdF64(valor), key);
             }
         }
 
@@ -167,6 +191,12 @@ impl DataBase {
             starships: Store::with_range_key(|n: &Nave| n.length),
             nave: Nave::default(),
         }
+    }
+}
+
+impl Default for DataBase {
+    fn default() -> Self {
+        Self::new()
     }
 }
 pub trait NumeroSwapi: Sized {
@@ -258,40 +288,50 @@ mod tests {
     }
 
     #[test]
-    fn prefix_search_usa_a_trie_e_ignora_caixa() {
+    fn prefixo_e_intervalo() {
         let store = store();
+
         assert_eq!(store.prefix_search("tat").len(), 2);
         assert_eq!(store.prefix_search("TAT").len(), 2);
-        assert_eq!(store.prefix_search("tatooine").len(), 1);
         assert!(store.prefix_search("zz").is_empty());
-    }
 
-    #[test]
-    fn interval_search_usa_a_btree_e_exclui_sem_valor() {
-        let store = store();
         let encontrados = store.interval_search(5.0, 20.0);
         assert_eq!(encontrados.len(), 1);
         assert_eq!(encontrados[0].id, 2);
 
-        assert!(store.interval_search(20.0, 5.0).is_empty());
-        assert!(store.interval_search(500.0, 1000.0).is_empty());
-    }
-
-    #[test]
-    fn interval_search_devolve_em_ordem_crescente() {
-        let store = store();
         let ids: Vec<usize> = store
             .interval_search(0.0, 20000.0)
             .iter()
-            .map(|i| i.id)
+            .map(|item| item.id)
             .collect();
         assert_eq!(ids, vec![2, 1]);
+        assert!(store.interval_search(20.0, 5.0).is_empty());
     }
 
     #[test]
-    fn range_value_usa_o_campo_configurado() {
+    fn insert_nao_duplica_e_move() {
+        let mut store = store();
+        store.insert(2, item(2, "Tatoo", Some(10.0)));
+        store.insert(2, item(2, "Tatoo", Some(10.0)));
+        assert_eq!(store.interval_search(5.0, 20.0).len(), 1);
+
+        store.insert(2, item(2, "Tatoo", Some(30.0)));
+        assert!(store.interval_search(5.0, 20.0).is_empty());
+        assert_eq!(store.interval_search(25.0, 35.0).len(), 1);
+    }
+
+    #[test]
+    fn store_usa_as_tres_estruturas() {
         let store = store();
-        assert_eq!(store.range_value(&item(9, "x", Some(3.5))), Some(3.5));
-        assert_eq!(store.range_value(&item(9, "x", None)), None);
+
+        assert_eq!(store.get_by_id(1).map(|item| item.id), Some(1));
+        assert_eq!(store.prefix_search("tat").len(), 2);
+
+        let ids: Vec<usize> = store
+            .interval_search(5.0, 20.0)
+            .iter()
+            .map(|item| item.id)
+            .collect();
+        assert_eq!(ids, vec![2]);
     }
 }

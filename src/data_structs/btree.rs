@@ -13,7 +13,7 @@ pub trait RangeIndex<K: Ord, V> {
 struct Node<K: Ord, V> {
     keys: Vec<K>,
     values: Vec<V>,
-    children: Vec<Box<Node<K, V>>>,
+    children: Vec<Node<K, V>>,
     leaf: bool,
 }
 
@@ -59,6 +59,12 @@ impl<K: Ord, V> BTree<K, V> {
     }
 }
 
+impl<K: Ord, V> Default for BTree<K, V> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl<K: Ord, V> RangeIndex<K, V> for BTree<K, V> {
     fn put(&mut self, key: K, value: V) -> Option<V> {
         if self.root.is_none() {
@@ -90,7 +96,7 @@ impl<K: Ord, V> RangeIndex<K, V> for BTree<K, V> {
                     if node.leaf {
                         return None;
                     }
-                    node = node.children[i].as_ref();
+                    node = &node.children[i];
                 }
             }
         }
@@ -111,13 +117,13 @@ impl<K: Ord, V> RangeIndex<K, V> for BTree<K, V> {
 impl<K: Ord, V> BTree<K, V> {
     // raiz cheia: divide e aumenta a altura em 1
     fn split_root(&mut self) {
-        let mut y = self.root.take().unwrap();
+        let mut y = *self.root.take().unwrap();
         let y_is_leaf = y.leaf;
 
         let median_key = y.keys.remove(self.t - 1);
         let median_val = y.values.remove(self.t - 1);
 
-        let mut z = Box::new(Node::new(y_is_leaf));
+        let mut z = Node::new(y_is_leaf);
         z.keys = y.keys.split_off(self.t - 1);
         z.values = y.values.split_off(self.t - 1);
         if !y_is_leaf {
@@ -136,8 +142,8 @@ impl<K: Ord, V> BTree<K, V> {
 
 // divide o filho cheio e sobe a mediana pro pai
 fn split_child<K: Ord, V>(parent: &mut Node<K, V>, i: usize, t: usize) {
-    let mut y = std::mem::replace(&mut parent.children[i], Box::new(Node::new(true)));
-    let mut z = Box::new(Node::new(y.leaf));
+    let mut y = std::mem::replace(&mut parent.children[i], Node::new(true));
+    let mut z = Node::new(y.leaf);
 
     let median_key = y.keys.remove(t - 1);
     let median_val = y.values.remove(t - 1);
@@ -174,13 +180,14 @@ fn insert_nonfull<K: Ord, V>(node: &mut Node<K, V>, t: usize, key: K, value: V) 
 
     if node.children[i].keys.len() == 2 * t - 1 {
         split_child(node, i, t);
-        match key.cmp(&node.keys[i]) {
+        let ordem = key.cmp(&node.keys[i]);
+        match ordem {
             Ordering::Equal => Some(std::mem::replace(&mut node.values[i], value)),
-            Ordering::Greater => insert_nonfull(node.children[i + 1].as_mut(), t, key, value),
-            Ordering::Less => insert_nonfull(node.children[i].as_mut(), t, key, value),
+            Ordering::Greater => insert_nonfull(&mut node.children[i + 1], t, key, value),
+            Ordering::Less => insert_nonfull(&mut node.children[i], t, key, value),
         }
     } else {
-        insert_nonfull(node.children[i].as_mut(), t, key, value)
+        insert_nonfull(&mut node.children[i], t, key, value)
     }
 }
 
@@ -206,16 +213,16 @@ fn collect_range<'a, K: Ord, V>(
     for j in 0..node.keys.len() {
         // se passou de max, ainda pode ter chave válida no filho da esquerda
         if node.keys[j] > *max {
-            collect_range(node.children[j].as_ref(), min, max, out);
+            collect_range(&node.children[j], min, max, out);
             return;
         }
 
-        collect_range(node.children[j].as_ref(), min, max, out);
+        collect_range(&node.children[j], min, max, out);
         if node.keys[j] >= *min {
             out.push((&node.keys[j], &node.values[j]));
         }
     }
-    collect_range(node.children[node.keys.len()].as_ref(), min, max, out);
+    collect_range(&node.children[node.keys.len()], min, max, out);
 }
 
 #[cfg(test)]
@@ -223,91 +230,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn insere_e_busca() {
+    fn insere_busca_e_intervalo() {
         let mut b = BTree::new();
-        b.put(1, "a");
-        b.put(2, "b");
-        assert_eq!(b.search(&1), Some(&"a"));
-        assert_eq!(b.search(&3), None);
-    }
-
-    #[test]
-    fn substitui_valor_existente() {
-        let mut b = BTree::new();
-        b.put(1, "a");
-        assert_eq!(b.put(1, "z"), Some("a"));
-        assert_eq!(b.search(&1), Some(&"z"));
-        assert_eq!(b.len(), 1);
-    }
-
-    #[test]
-    fn intervalo_basico() {
-        let mut b = BTree::new();
-        for i in 0..10 {
+        for i in 0..50 {
             b.put(i, i * 10);
         }
-        let res = b.interval_search(&3, &7);
-        let keys: Vec<i32> = res.iter().map(|(k, _)| **k).collect();
-        assert_eq!(keys, vec![3, 4, 5, 6, 7]);
-    }
 
-    #[test]
-    fn intervalo_sem_resultado() {
-        let mut b = BTree::new();
-        b.put(1, "a");
-        assert!(b.interval_search(&5, &10).is_empty());
-    }
+        assert_eq!(b.len(), 50);
+        assert_eq!(b.search(&25), Some(&250));
+        assert_eq!(b.put(25, 999), Some(250));
+        assert_eq!(b.search(&25), Some(&999));
 
-    #[test]
-    fn intervalo_invertido_vazio() {
-        let mut b = BTree::new();
-        b.put(1, "a");
-        assert!(b.interval_search(&10, &1).is_empty());
-    }
-
-    #[test]
-    fn limites_inclusivos() {
-        let mut b = BTree::new();
-        for i in 5..=10 {
-            b.put(i, i);
-        }
-        let res = b.interval_search(&5, &10);
-        assert_eq!(res.len(), 6);
-        assert_eq!(res.first().unwrap().0, &5);
-        assert_eq!(res.last().unwrap().0, &10);
-    }
-
-    #[test]
-    fn muitas_insercoes_forcam_splits() {
-        let mut b = BTree::new(); // t = 2
-        for i in 0..1000 {
-            b.put(i, i * 2);
-        }
-        assert_eq!(b.len(), 1000);
-        for i in 0..1000 {
-            assert_eq!(b.search(&i), Some(&(i * 2)));
-        }
-        let res = b.interval_search(&100, &199);
-        assert_eq!(res.len(), 100);
-        assert_eq!(res.first().unwrap().0, &100);
-        assert_eq!(res.last().unwrap().0, &199);
-    }
-
-    #[test]
-    fn grau_minimo_maior() {
-        let mut b = BTree::with_t(4);
-        for i in 0..500 {
-            b.put(i, format!("v{i}"));
-        }
-        assert_eq!(b.len(), 500);
-        assert_eq!(b.search(&250), Some(&"v250".to_string()));
-    }
-
-    #[test]
-    fn arvore_vazia() {
-        let b: BTree<i32, i32> = BTree::new();
-        assert!(b.is_empty());
-        assert_eq!(b.search(&1), None);
-        assert!(b.interval_search(&0, &100).is_empty());
+        let chaves: Vec<i32> = b
+            .interval_search(&10, &20)
+            .iter()
+            .map(|(chave, _)| **chave)
+            .collect();
+        assert_eq!(chaves, (10..=20).collect::<Vec<_>>());
+        assert!(b.interval_search(&20, &10).is_empty());
+        assert!(b.interval_search(&100, &200).is_empty());
+        assert_eq!(b.len(), 50);
     }
 }

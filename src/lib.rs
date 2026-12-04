@@ -12,5 +12,6 @@ pub mod hash_loader;
 pub mod missao;
 pub mod models;
 pub mod network;
+pub mod otimizacao;
 pub mod prompts;
 pub mod rest_client;

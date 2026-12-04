@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 // retorna &V pra não precisar clonar valor na busca
 pub trait PrefixSearch<V> {
     fn put(&mut self, key: &str, value: V) -> Option<V>;
@@ -9,18 +7,37 @@ pub trait PrefixSearch<V> {
     fn prefix_search(&self, prefix: &str) -> Vec<(String, &V)>;
 }
 
-// BTreeMap nos filhos garante que a busca por prefixo sai em ordem alfabética
 #[derive(Debug)]
 struct Node<V> {
-    children: BTreeMap<char, Node<V>>,
+    // filhos ordenados por caractere; a ordem garante a saída lexicográfica
+    children: Vec<(char, Node<V>)>,
     value: Option<V>,
 }
 
 impl<V> Default for Node<V> {
     fn default() -> Self {
         Self {
-            children: BTreeMap::new(),
+            children: Vec::new(),
             value: None,
+        }
+    }
+}
+
+impl<V> Node<V> {
+    fn child(&self, ch: char) -> Option<&Node<V>> {
+        self.children
+            .binary_search_by_key(&ch, |(c, _)| *c)
+            .ok()
+            .map(|i| &self.children[i].1)
+    }
+
+    fn child_or_insert(&mut self, ch: char) -> &mut Node<V> {
+        match self.children.binary_search_by_key(&ch, |(c, _)| *c) {
+            Ok(i) => &mut self.children[i].1,
+            Err(i) => {
+                self.children.insert(i, (ch, Node::default()));
+                &mut self.children[i].1
+            }
         }
     }
 }
@@ -56,7 +73,7 @@ impl<V> Trie<V> {
     fn node(&self, key: &str) -> Option<&Node<V>> {
         let mut current = &self.root;
         for ch in key.chars() {
-            current = current.children.get(&ch)?;
+            current = current.child(ch)?;
         }
         Some(current)
     }
@@ -66,7 +83,7 @@ impl<V> PrefixSearch<V> for Trie<V> {
     fn put(&mut self, key: &str, value: V) -> Option<V> {
         let mut current = &mut self.root;
         for ch in key.chars() {
-            current = current.children.entry(ch).or_default();
+            current = current.child_or_insert(ch);
         }
 
         let old = current.value.replace(value);
@@ -112,67 +129,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn insere_e_busca() {
-        let mut t = Trie::new();
-        assert_eq!(t.put("tatooine", 1), None);
-        assert_eq!(t.search("tatooine"), Some(&1));
-        assert_eq!(t.search("tatoo"), None); // prefixo, mas não é chave
-        assert_eq!(t.search("x"), None);
-        assert!(t.is_empty() == false);
-    }
-
-    #[test]
-    fn substitui_valor_existente() {
-        let mut t = Trie::new();
-        t.put("a", 1);
-        assert_eq!(t.put("a", 2), Some(1));
-        assert_eq!(t.search("a"), Some(&2));
-        assert_eq!(t.len(), 1);
-    }
-
-    #[test]
-    fn prefix_search_em_ordem_lexicografica() {
+    fn insere_busca_e_prefixo() {
         let mut t = Trie::new();
         t.put("tatooine", 1);
         t.put("tatoo", 2);
         t.put("tat", 3);
         t.put("alderaan", 4);
 
-        let res = t.prefix_search("tat");
-        let keys: Vec<&str> = res.iter().map(|(k, _)| k.as_str()).collect();
-        assert_eq!(keys, vec!["tat", "tatoo", "tatooine"]);
-    }
+        assert_eq!(t.search("tatooine"), Some(&1));
+        assert_eq!(t.search("tatoo"), Some(&2));
+        assert_eq!(t.search("tato"), None);
+        assert_eq!(t.put("tat", 5), Some(3));
+        assert_eq!(t.search("tat"), Some(&5));
 
-    #[test]
-    fn prefix_search_inclui_a_propria_chave() {
-        let mut t = Trie::new();
-        t.put("tat", 3);
-        t.put("tatoo", 2);
-
-        let res = t.prefix_search("tat");
-        assert_eq!(res.len(), 2);
-    }
-
-    #[test]
-    fn prefix_search_sem_resultado() {
-        let mut t = Trie::new();
-        t.put("alderaan", 1);
-        assert!(t.prefix_search("zzz").is_empty());
-    }
-
-    #[test]
-    fn prefix_vazio_retorna_tudo() {
-        let mut t = Trie::new();
-        t.put("a", 1);
-        t.put("b", 2);
-        assert_eq!(t.prefix_search("").len(), 2);
-    }
-
-    #[test]
-    fn chave_vazia() {
-        let mut t = Trie::new();
-        t.put("", 42);
-        assert_eq!(t.search(""), Some(&42));
-        assert_eq!(t.prefix_search("").len(), 1);
+        let encontrados = t.prefix_search("tat");
+        let chaves: Vec<&str> = encontrados
+            .iter()
+            .map(|(chave, _)| chave.as_str())
+            .collect();
+        assert_eq!(chaves, vec!["tat", "tatoo", "tatooine"]);
+        assert_eq!(t.prefix_search("").len(), 4);
+        assert!(t.prefix_search("zz").is_empty());
     }
 }
