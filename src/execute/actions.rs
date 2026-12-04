@@ -26,11 +26,14 @@ pub enum Actions {
     #[strum(message = "Planejar Deslocamento")]
     RoutePlan,
 
-    #[strum(message = "Planejar Conexões (Rede Rede Espacial)")]
+    #[strum(message = "Planejar Conexões (Rede Espacial)")]
     Connections,
 
-    #[strum(message = "Transferência de Dados (Rede Rede Espacial)")]
+    #[strum(message = "MaxFlow Dados (Rede Espacial)")]
     DataTransfer,
+
+    #[strum(message = "Analisar Rede Espacial")]
+    NetworkAnalysis,
 
     #[strum(message = "Sair")]
     Exit,
