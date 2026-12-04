@@ -1,22 +1,20 @@
-use petgraph::algo::astar;
 use petgraph::graph::{NodeIndex, UnGraph};
+
+mod agm;
+mod analysis;
+mod astar;
+mod max_flow;
+mod rota_info;
+
+pub use agm::{AgmResultado, ConexaoAgm};
+pub use analysis::AnaliseRede;
+pub use max_flow::{ConexaoFluxo, FluxoResultado};
+pub use rota_info::RotaInfo;
 
 use crate::{
     data_structs::HashMap,
     models::{Planeta, Store},
 };
-
-#[derive(Debug, Clone, Copy)]
-pub struct RotaInfo {
-    pub distance: f64,
-    pub capacity: f64,
-}
-
-impl RotaInfo {
-    pub fn new(distance: f64, capacity: f64) -> Self {
-        Self { distance, capacity }
-    }
-}
 
 pub struct PlanetsNetwork {
     graph: UnGraph<usize, RotaInfo>,
@@ -26,7 +24,7 @@ pub struct PlanetsNetwork {
 impl PlanetsNetwork {
     pub fn from_planets<F>(planets: &Store<Planeta>, mut f: F) -> Self
     where
-        F: FnMut(&Planeta, &Planeta) -> Option<RotaInfo>,
+        F: FnMut(&Planeta, &Planeta) -> RotaInfo,
     {
         let mut graph = UnGraph::new_undirected();
         let mut map = HashMap::new();
@@ -43,39 +41,31 @@ impl PlanetsNetwork {
             nodes.push(idx);
         }
 
-        // Percorre os nós e adiciona arestas apenas quando f retorna Some(RotaInfo)
+        // Percorre os nós e adiciona arestas entre todos os pares de planetas
         for a in 1..lista.len() {
             for b in 0..a {
-                if let Some(rota) = f(lista[a], lista[b]) {
-                    assert!(!rota.distance.is_nan() && !rota.capacity.is_nan());
-                    graph.add_edge(nodes[a], nodes[b], rota);
-                }
+                let rota = f(lista[a], lista[b]);
+                assert!(!rota.distance.is_nan() && !rota.capacity.is_nan());
+                graph.add_edge(nodes[a], nodes[b], rota);
             }
         }
 
         Self { graph, map }
     }
 
-    // A* com heurística 0 equivale a Dijkstra
-    pub fn menor_caminho(&self, origem_id: usize, destino_id: usize) -> Option<(f64, Vec<usize>)> {
-        let &orig = self.map.get(&origem_id)?;
-        let &dest = self.map.get(&destino_id)?;
-
-        let (custo, caminho) = astar(
-            &self.graph,
-            orig,
-            |n| n == dest,
-            |e| e.weight().distance,
-            |_| 0.0,
-        )?;
-
-        let ids = caminho.into_iter().map(|idx| self.graph[idx]).collect();
-        Some((custo, ids))
-    }
-
     pub fn grau(&self, planeta_id: usize) -> Option<usize> {
         let &idx = self.map.get(&planeta_id)?;
         Some(self.graph.neighbors(idx).count())
+    }
+
+    pub fn grau_com_alcance(&self, planeta_id: usize, alcance_max: f64) -> Option<usize> {
+        let &idx = self.map.get(&planeta_id)?;
+        let count = self
+            .graph
+            .edges(idx)
+            .filter(|e| e.weight().distance <= alcance_max)
+            .count();
+        Some(count)
     }
 
     pub fn distancia_direta(&self, a_id: usize, b_id: usize) -> Option<f64> {
@@ -117,12 +107,9 @@ mod tests {
         store.insert(3, planeta_com_coords(3, "C", (200.0, 0.0, 0.0)));
         store.insert(4, planeta_com_coords(4, "D", (1000.0, 0.0, 0.0)));
 
-        PlanetsNetwork::from_planets(&store, |p1, p2| {
-            let d = p1.distancia_3d(p2);
-            (d <= 150.0).then_some(RotaInfo {
-                distance: d,
-                capacity: 100.0,
-            })
+        PlanetsNetwork::from_planets(&store, |p1, p2| RotaInfo {
+            distance: p1.distancia_3d(p2),
+            capacity: 100.0,
         })
     }
 
@@ -130,7 +117,7 @@ mod tests {
     fn menor_caminho_com_escala() {
         let net = rede_teste();
         let (custo, rota) = net
-            .menor_caminho(1, 3)
+            .menor_caminho(1, 3, 150.0)
             .expect("deveria existir rota A -> B -> C");
         assert!((custo - 200.0).abs() < 1e-9);
         assert_eq!(rota, vec![1, 2, 3]);
@@ -139,7 +126,9 @@ mod tests {
     #[test]
     fn menor_caminho_mesmo_planeta() {
         let net = rede_teste();
-        let (custo, rota) = net.menor_caminho(1, 1).expect("origem == destino é válido");
+        let (custo, rota) = net
+            .menor_caminho(1, 1, 150.0)
+            .expect("origem == destino é válido");
         assert!((custo - 0.0).abs() < 1e-9);
         assert_eq!(rota, vec![1]);
     }
@@ -147,9 +136,9 @@ mod tests {
     #[test]
     fn menor_caminho_sem_solucao_e_id_invalido() {
         let net = rede_teste();
-        assert!(net.menor_caminho(1, 4).is_none());
-        assert!(net.menor_caminho(1, 999).is_none());
-        assert_eq!(net.grau(4), Some(0));
-        assert_eq!(net.grau(2), Some(2));
+        assert!(net.menor_caminho(1, 4, 150.0).is_none());
+        assert!(net.menor_caminho(1, 999, 150.0).is_none());
+        assert_eq!(net.grau_com_alcance(4, 150.0), Some(0));
+        assert_eq!(net.grau_com_alcance(2, 150.0), Some(2));
     }
 }
