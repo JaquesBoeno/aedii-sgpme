@@ -101,4 +101,183 @@ impl Frota {
     pub fn is_empty(&self) -> bool {
         self.grupos.is_empty()
     }
+
+    pub fn planejar(&self, orcamento: u64, tripulacao: u32) -> Option<Plano> {
+        let orcamento_unidades = (orcamento / CREDITO_UNIDADE) as usize;
+        let tripulacao_limite = tripulacao as usize;
+
+        if orcamento_unidades > MAX_ORCAMENTO_UNIDADES || tripulacao_limite > MAX_TRIPULACAO {
+            return None;
+        }
+
+        let grupos: Vec<&Grupo> = self
+            .grupos
+            .iter()
+            .filter(|grupo| {
+                grupo.naves.iter().any(|nave| {
+                    nave.custo_unidades <= orcamento_unidades
+                        && nave.tripulacao as usize <= tripulacao_limite
+                        && nave.beneficio > 0
+                })
+            })
+            .collect();
+
+        if grupos.is_empty() {
+            return None;
+        }
+
+        let largura = tripulacao_limite + 1;
+        let tamanho = (orcamento_unidades + 1) * largura;
+        let indice = |b: usize, c: usize| b * largura + c;
+
+        let mut anterior = vec![0u64; tamanho];
+        let mut escolha = vec![u32::MAX; (grupos.len() + 1) * tamanho];
+
+        for (g, grupo) in grupos.iter().enumerate() {
+            let mut atual = vec![0u64; tamanho];
+            let base = (g + 1) * tamanho;
+
+            for b in 0..=orcamento_unidades {
+                for c in 0..=tripulacao_limite {
+                    let mut melhor = anterior[indice(b, c)];
+                    let mut melhor_item = u32::MAX;
+
+                    for (i, nave) in grupo.naves.iter().enumerate() {
+                        if nave.custo_unidades <= b && nave.tripulacao as usize <= c {
+                            let valor = anterior
+                                [indice(b - nave.custo_unidades, c - nave.tripulacao as usize)]
+                            .saturating_add(nave.beneficio);
+                            if valor > melhor {
+                                melhor = valor;
+                                melhor_item = i as u32;
+                            }
+                        }
+                    }
+
+                    atual[indice(b, c)] = melhor;
+                    escolha[base + indice(b, c)] = melhor_item;
+                }
+            }
+
+            anterior = atual;
+        }
+
+        let beneficio_total = anterior[indice(orcamento_unidades, tripulacao_limite)];
+        if beneficio_total == 0 {
+            return None;
+        }
+
+        let mut itens = Vec::new();
+        let (mut b, mut c) = (orcamento_unidades, tripulacao_limite);
+
+        for g in (1..=grupos.len()).rev() {
+            let item = escolha[g * tamanho + indice(b, c)];
+            if item == u32::MAX {
+                continue;
+            }
+
+            let nave = grupos[g - 1].naves[item as usize].clone();
+            b -= nave.custo_unidades;
+            c -= nave.tripulacao as usize;
+            itens.push(nave);
+        }
+
+        if itens.is_empty() {
+            return None;
+        }
+        itens.reverse();
+
+        Some(Plano {
+            custo_total: itens.iter().map(|nave| nave.custo).sum(),
+            tripulacao_total: itens
+                .iter()
+                .fold(0u32, |total, nave| total.saturating_add(nave.tripulacao)),
+            beneficio_total: itens.iter().map(|nave| nave.beneficio).sum(),
+            itens,
+            orcamento,
+            tripulacao_limite: tripulacao,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cand(id: usize, classe: &str, unidades: u64, tripulacao: u32, beneficio: u64) -> Candidato {
+        Candidato {
+            id,
+            nome: format!("nave {id}"),
+            classe: classe.to_string(),
+            custo: unidades * CREDITO_UNIDADE,
+            custo_unidades: unidades as usize,
+            tripulacao,
+            beneficio,
+        }
+    }
+
+    fn frota(grupos: Vec<Grupo>) -> Frota {
+        Frota { grupos }
+    }
+
+    #[test]
+    fn otimo_global_ignora_guloso() {
+        let frota = frota(vec![
+            Grupo {
+                classe: "A".to_string(),
+                naves: vec![cand(1, "A", 6, 1, 30)],
+            },
+            Grupo {
+                classe: "B".to_string(),
+                naves: vec![cand(2, "B", 5, 1, 20)],
+            },
+            Grupo {
+                classe: "C".to_string(),
+                naves: vec![cand(3, "C", 5, 1, 20)],
+            },
+        ]);
+
+        let plano = frota.planejar(10 * CREDITO_UNIDADE, 10).unwrap();
+
+        assert_eq!(plano.beneficio_total, 40);
+        assert_eq!(plano.custo_total, 10 * CREDITO_UNIDADE);
+        assert_eq!(plano.tripulacao_total, 2);
+        assert_eq!(plano.itens.len(), 2);
+    }
+
+    #[test]
+    fn respeita_classe_e_caixa() {
+        let mut store = Store::new();
+        store.insert(
+            1,
+            Nave {
+                id: 1,
+                name: "A".to_string(),
+                starship_class: "Starfighter".to_string(),
+                cost_in_credits: Some(5 * CREDITO_UNIDADE),
+                crew: Some(1),
+                cargo_capacity: Some(10),
+                ..Nave::default()
+            },
+        );
+        store.insert(
+            2,
+            Nave {
+                id: 2,
+                name: "B".to_string(),
+                starship_class: "starfighter".to_string(),
+                cost_in_credits: Some(6 * CREDITO_UNIDADE),
+                crew: Some(1),
+                cargo_capacity: Some(20),
+                ..Nave::default()
+            },
+        );
+
+        let frota = Frota::from_store(&store);
+        assert_eq!(frota.grupos().len(), 1);
+
+        let plano = frota.planejar(20 * CREDITO_UNIDADE, 2).unwrap();
+        assert_eq!(plano.itens.len(), 1);
+        assert_eq!(plano.beneficio_total, 20);
+    }
 }
