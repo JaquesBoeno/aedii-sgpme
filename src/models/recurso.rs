@@ -1,6 +1,6 @@
 use serde::de::DeserializeOwned;
 
-/// como a api segue um padrao de url, basta mapear a struct para o caminho do recurso
+// a api segue um padrão de url; a struct só precisa do caminho
 pub trait Recurso: DeserializeOwned {
     const CAMINHO: &'static str;
 }

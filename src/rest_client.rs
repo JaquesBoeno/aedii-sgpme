@@ -6,7 +6,7 @@ const URL_BASE: &str = "https://swapi.dev/api";
 
 pub type Resultado<T> = Result<T, reqwest::Error>;
 
-/// Formato que a SWAPI devolve em toda listagem e busca
+// formato das listagens e buscas da swapi
 #[derive(Deserialize)]
 struct Pagina<T> {
     next: Option<String>,
@@ -24,7 +24,6 @@ impl ClienteSwapi {
         }
     }
 
-    /// GET pra busca por id (nao achoq que vamos usar muito)
     pub async fn buscar_por_id<T: Recurso>(&self, id: u32) -> Resultado<T> {
         let url = format!("{URL_BASE}/{}/{id}/", T::CAMINHO);
         self.buscar_por_url(&url).await

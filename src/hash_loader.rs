@@ -40,7 +40,7 @@ pub async fn load_all_data(db: &mut DataBase) -> Resultado<()> {
     let cliente = ClienteSwapi::novo();
 
     println!(
-        "A transferir dados da SWAPI para preencher as tabelas hash... Isto pode demorar alguns segundos.\n"
+        "Carregando dados da SWAPI para preencher as tabelas hash... Isso pode demorar alguns segundos.\n"
     );
 
     // paralelizar é lindo, 9sec -> 3sec.

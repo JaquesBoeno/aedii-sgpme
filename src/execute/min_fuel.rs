@@ -38,9 +38,6 @@ pub fn run(db: &DataBase) {
                 println!("\n--- RESULTADO ---");
                 println!("Destino: {}", planeta);
                 println!("Combustível mínimo necessário: {:.2}", custo);
-                println!(
-                    "(modelo: combustível = período orbital do planeta, o mesmo custo usado no algoritmo guloso)"
-                );
             }
             None => println!(
                 "Não é possível calcular: '{}' tem período orbital desconhecido na API.",
