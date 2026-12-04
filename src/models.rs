@@ -319,4 +319,19 @@ mod tests {
         assert!(store.interval_search(5.0, 20.0).is_empty());
         assert_eq!(store.interval_search(25.0, 35.0).len(), 1);
     }
+
+    #[test]
+    fn store_usa_as_tres_estruturas() {
+        let store = store();
+
+        assert_eq!(store.get_by_id(1).map(|item| item.id), Some(1));
+        assert_eq!(store.prefix_search("tat").len(), 2);
+
+        let ids: Vec<usize> = store
+            .interval_search(5.0, 20.0)
+            .iter()
+            .map(|item| item.id)
+            .collect();
+        assert_eq!(ids, vec![2]);
+    }
 }
