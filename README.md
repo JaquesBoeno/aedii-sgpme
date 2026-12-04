@@ -86,7 +86,7 @@ A resposta contém `count`, `next`, `previous` e `results`. O cliente segue `nex
 | `src/data_structs/hashmap.rs` | Tabela hash própria com encadeamento separado e rehash |
 | `src/data_structs/trie.rs` | Trie própria para busca por prefixo |
 | `src/data_structs/btree.rs` | Árvore B própria para busca por intervalo |
-| `src/network.rs` e `src/network/` | Grafo de planetas, rotas, AGM, fluxo, análise e A* |
+| `src/network.rs` e `src/network/` | Grafo de planetas, rotas, AGM, fluxo, análise, A* e Kosaraju |
 | `src/missao.rs` | Algoritmo guloso da Parte 1 e cálculo de combustível |
 | `src/otimizacao.rs` | Modelo da frota e programação dinâmica da Seção 4 |
 | `src/execute/` | Menu, prompts e integração das funcionalidades no terminal |
@@ -141,7 +141,7 @@ O índice por ID usa a tabela hash; o índice por nome usa a Trie; o índice por
 As funcionalidades da Parte 1 continuam operacionais: consultar por ID (HashMap), buscar por prefixo (Trie), listar por intervalo (B-Tree), calcular combustível mínimo (HashMap + modelo de planeta) e executar o guloso. As novas funcionalidades reaproveitam a mesma base:
 
 - o planejamento de rede usa os planetas carregados no `Store`;
-- o A* usa o grafo de planetas;
+- o A* e o Kosaraju usam o grafo de planetas;
 - a PD usa as naves carregadas no `Store` e o mesmo modelo de custo/benefício;
 - o menu único mantém a continuidade exigida pelo enunciado.
 
@@ -445,11 +445,14 @@ grau_médio = 2 · arestas_viáveis / V
 
 A complexidade é O(E · α(V)) para a união e O(E) para a varredura. O resultado é exibido no menu com o número de ciclos independentes e o grau médio, ajudando a identificar hubs e trechos densos da malha.
 
+O módulo também oferece Kosaraju para componentes fortemente conectados. Ele constrói um grafo direcionado em que a gravidade do planeta reduz o alcance efetivo de saída, evitando uma malha totalmente simétrica, e lista os grupos e as relações entre eles. A funcionalidade aparece no menu como “Grupos Conectados (Kosaraju)”.
+
 ### 9.4.8 Complexidades do módulo
 
 | Operação | Tempo | Espaço |
 |---|---|---|
 | Menor caminho / A* | O((V + E) log V) | O(V) |
+| Kosaraju | O(V + E) | O(V + E) |
 | Ordenação topológica | O(V + E) | O(V + E) |
 | AGM | O(E log V) | O(V + E) |
 | Fluxo máximo | O(E · f) | O(V + E) |
@@ -473,6 +476,8 @@ Eles são determinísticos e não dependem da SWAPI.
 ### 9.5.1 Opção selecionada
 
 A funcionalidade adicional escolhida foi a **Opção B — busca orientada por estimativas (A\*)**. Ela se integra ao planejamento de percurso da Seção 5.1 e permite comparar a busca informada com o menor caminho.
+
+O repositório também inclui **Kosaraju** como ferramenta extra de análise de grupos fortemente conectados, disponível no menu como “Grupos Conectados (Kosaraju)”. Ela não substitui a opção B; está descrita na Seção 9.4.7.
 
 ### 9.5.2 Descrição do problema
 
@@ -535,7 +540,8 @@ O programa carrega os cinco endpoints em paralelo, preenche o `Store` e abre o m
 [9] Planejar Conexões (RewellNet)
 [10] MaxFlow Dados (RewellNet)
 [11] Analisar Rede Espacial
-[12] Sair
+[12] Grupos Conectados (Kosaraju)
+[13] Sair
 ```
 
 ### 9.6.2 Exemplos de utilização
