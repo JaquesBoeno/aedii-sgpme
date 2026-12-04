@@ -12,6 +12,7 @@ mod greedy;
 mod list;
 mod menu;
 mod min_fuel;
+mod network_analysis;
 mod query;
 mod route_planning;
 mod search;
