@@ -1,12 +1,18 @@
 use super::actions::Actions;
-use super::{greedy, list, min_fuel, query, route_planning, search, task_management};
+use super::{
+    connections, data_transfer, greedy, list, min_fuel, network_analysis, query, route_planning,
+    search, select_ship, task_management,
+};
 use crate::models::DataBase;
 use crate::network::PlanetsNetwork;
 use crate::prompts::choice_prompt;
 
-pub fn menu(db: &DataBase, network: &PlanetsNetwork) {
+pub fn menu(db: &mut DataBase, network: &PlanetsNetwork) {
     loop {
-        println!();
+        println!(
+            "\nNave atual: {} [{}] | Alcance máximo de salto: {:.2}",
+            db.nave.name, db.nave.id, db.nave.alcance_salto
+        );
 
         match choice_prompt::<Actions>("Qual operação você deseja realizar?") {
             Actions::Query => query::run(db),
@@ -15,7 +21,11 @@ pub fn menu(db: &DataBase, network: &PlanetsNetwork) {
             Actions::MinFuel => min_fuel::run(db),
             Actions::AlgGuloso => greedy::run(db),
             Actions::TaskMan => task_management::run(),
+            Actions::SelectShip => select_ship::run(db),
             Actions::RoutePlan => route_planning::run(db, network),
+            Actions::Connections => connections::run(db, network),
+            Actions::DataTransfer => data_transfer::run(db, network),
+            Actions::NetworkAnalysis => network_analysis::run(db, network),
             Actions::Exit => break,
         }
     }
