@@ -35,6 +35,9 @@ pub enum Actions {
     #[strum(message = "Analisar Rede Espacial")]
     NetworkAnalysis,
 
+    #[strum(message = "Grupos Conectados (Kosaraju)")]
+    Kosaraju,
+
     #[strum(message = "Sair")]
     Exit,
 }
