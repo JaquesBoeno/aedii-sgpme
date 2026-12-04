@@ -1,7 +1,7 @@
 use super::actions::Actions;
 use super::{
-    connections, data_transfer, greedy, list, min_fuel, query, route_planning, search, select_ship,
-    task_management,
+    connections, data_transfer, greedy, list, min_fuel, network_analysis, query, route_planning,
+    search, select_ship, task_management,
 };
 use crate::models::DataBase;
 use crate::network::PlanetsNetwork;
@@ -25,6 +25,7 @@ pub fn menu(db: &mut DataBase, network: &PlanetsNetwork) {
             Actions::RoutePlan => route_planning::run(db, network),
             Actions::Connections => connections::run(db, network),
             Actions::DataTransfer => data_transfer::run(db, network),
+            Actions::NetworkAnalysis => network_analysis::run(db, network),
             Actions::Exit => break,
         }
     }
